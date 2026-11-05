@@ -23,6 +23,12 @@ pub enum DeviceCmd {
     SetPerfMode(PowerProfile, PerfMode, mpsc::Sender<AppResult<()>>),
     SetCustomModeConfig(u8, u8, mpsc::Sender<AppResult<()>>),
     SetFanSpeed(PowerProfile, u8, mpsc::Sender<AppResult<()>>),
+    SetWindowsPowerMode(
+        PowerProfile,
+        PerfMode,
+        Option<WindowsPowerMode>,
+        mpsc::Sender<AppResult<()>>,
+    ),
     ToggleUnderGlow,
     SetUnderGlow(PowerProfile, bool, mpsc::Sender<AppResult<()>>),
     AdjustScreenBrightness(i8),
@@ -179,6 +185,15 @@ impl DeviceHandle {
 
     pub fn set_fan_speed(&self, profile: PowerProfile, speed: u8) -> AppResult<()> {
         self.query_result(|tx| DeviceCmd::SetFanSpeed(profile, speed, tx))
+    }
+
+    pub fn set_windows_power_mode(
+        &self,
+        profile: PowerProfile,
+        perf_mode: PerfMode,
+        mode: Option<WindowsPowerMode>,
+    ) -> AppResult<()> {
+        self.query_result(|tx| DeviceCmd::SetWindowsPowerMode(profile, perf_mode, mode, tx))
     }
 
     pub fn toggle_vc(&self) {

@@ -5,7 +5,7 @@ use crate::config::ThemeColor;
 use crate::razer::{
     config::{
         AppConfig, CustomModeConfig, CustomToggle, DeviceState, FanSpeedLimits, FanSpeeds,
-        HiddenDashboardControls, PowerProfile,
+        HiddenDashboardControls, PowerProfile, WindowsPowerModes,
     },
     enums::{BATTERY_LIMITS, BatteryLimit, PerfMode, RGBEffect},
 };
@@ -21,6 +21,7 @@ pub struct DeviceProfileState {
     pub perf_mode: PerfMode,
     pub perf_modes: Vec<PerfMode>,
     pub fan_speeds: FanSpeeds,
+    pub windows_power_modes: WindowsPowerModes,
     pub refresh_rate: u32,
     pub supported_refresh_rates: Vec<u32>,
 }
@@ -128,6 +129,7 @@ impl DeviceProfileState {
             perf_mode: perf_mode.value(),
             perf_modes: state.perf_mode.items,
             fan_speeds: state.fan_speeds,
+            windows_power_modes: state.windows_power_modes,
             refresh_rate: state.screen_refresh,
             supported_refresh_rates,
         }

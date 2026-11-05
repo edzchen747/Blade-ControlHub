@@ -10,6 +10,7 @@ use crate::runtime::settings_state::SettingsState;
 use crate::utils::persist::PersistBuffer;
 use crate::win::audio::AudioType;
 use crate::win::input::binding::KeyBindings;
+use crate::win::system::power_mode::WindowsPowerMode;
 use crate::win::system::usbpcap::capture::CapturedCommand;
 use librazer::descriptor::Descriptor;
 use tracing::{error, info, warn};

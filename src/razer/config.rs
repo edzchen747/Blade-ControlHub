@@ -13,7 +13,7 @@ pub use custom_mode_config::CustomModeConfig;
 pub use custom_toggle::CustomToggle;
 pub use cycle_state::CycleState;
 pub use dashboard_controls::HiddenDashboardControls;
-pub use device_state::DeviceState;
+pub use device_state::{DeviceState, WindowsPowerModes};
 pub use fan_speed_limits::FanSpeedLimits;
 pub use fan_speeds::FanSpeeds;
 pub use power_profile::PowerProfile;
@@ -288,6 +288,56 @@ mod tests {
         assert_eq!(fan_speeds.get(PerfMode::Silent), 20);
         assert_eq!(fan_speeds.get(PerfMode::Turbo), 30);
         assert_eq!(fan_speeds.get(PerfMode::Balanced), 0);
+    }
+
+    #[test]
+    fn windows_power_mode_defaults_to_no_change_for_every_mode() {
+        let config = AppConfig::default();
+        for profile in [PowerProfile::Ac, PowerProfile::Battery] {
+            let state = config.profile(profile);
+            assert!(state.windows_power_modes.is_empty());
+            assert_eq!(state.windows_power_mode(), None);
+        }
+    }
+
+    #[test]
+    fn windows_power_mode_follows_the_current_perf_mode_per_profile() {
+        use crate::win::system::power_mode::WindowsPowerMode;
+
+        let mut config = AppConfig::default();
+        let ac = config.profile_mut(PowerProfile::Ac);
+        ac.windows_power_modes
+            .insert(PerfMode::Turbo, WindowsPowerMode::BestPerformance);
+        ac.perf_mode.set(&PerfMode::Turbo).unwrap();
+        assert_eq!(
+            config.profile(PowerProfile::Ac).windows_power_mode(),
+            Some(WindowsPowerMode::BestPerformance)
+        );
+        // The battery profile's Turbo is a separate setting.
+        assert_eq!(
+            config.profile(PowerProfile::Battery).windows_power_modes.get(&PerfMode::Turbo),
+            None
+        );
+
+        config.profile_mut(PowerProfile::Ac).perf_mode.set(&PerfMode::Balanced).unwrap();
+        assert_eq!(config.profile(PowerProfile::Ac).windows_power_mode(), None);
+    }
+
+    #[test]
+    fn windows_power_modes_round_trip_and_old_configs_load_without_them() {
+        use crate::win::system::power_mode::WindowsPowerMode;
+
+        let mut state = DeviceState::default();
+        state
+            .windows_power_modes
+            .insert(PerfMode::Silent, WindowsPowerMode::BestPowerEfficiency);
+        let json = serde_json::to_value(&state).unwrap();
+        assert_eq!(json["windows_power_modes"]["Silent"], "BestPowerEfficiency");
+        let back: DeviceState = serde_json::from_value(json).unwrap();
+        assert_eq!(back.windows_power_modes, state.windows_power_modes);
+
+        let old: DeviceState = serde_json::from_str(r#"{"key_lvl": 10}"#).unwrap();
+        assert!(old.windows_power_modes.is_empty());
     }
 
     #[test]

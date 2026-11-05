@@ -4,7 +4,7 @@ use tracing::warn;
 
 use crate::runtime::debug_mode;
 
-#[derive(Clone, Copy, Display, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Display, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum PerfMode {
     #[strum(serialize = "Battery Saver")]
     BatterySaver = 3,

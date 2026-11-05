@@ -26,8 +26,43 @@ impl<'a> Executer<'a> {
         } else {
             self.app_config.profile_mut(profile).perf_mode.set(&mode)?;
             self.persist_config();
+            // Windows keeps a separate value for each power source, so the
+            // profile that isn't live can still set its side now.
+            power_mode::apply(profile, self.app_config.profile(profile).windows_power_mode());
         }
         Ok(())
+    }
+
+    /// Chooses the Windows power mode `perf_mode` sets on `profile`'s side,
+    /// or `None` to leave Windows alone.
+    ///
+    /// If `perf_mode` is the profile's current mode the choice is written
+    /// straight away; otherwise it waits until the user switches to it.
+    fn set_windows_power_mode(
+        &mut self,
+        profile: PowerProfile,
+        perf_mode: PerfMode,
+        mode: Option<WindowsPowerMode>,
+    ) -> crate::error::AppResult<()> {
+        let mut state = self.app_config.profile(profile);
+        if !state.perf_mode.items.contains(&perf_mode) {
+            return Err(crate::error::AppError::Internal(format!(
+                "Unsupported performance mode for {profile:?}: {perf_mode}"
+            )));
+        }
+        let is_current = state.perf_mode.value() == perf_mode;
+
+        let modes = &mut self.app_config.profile_mut(profile).windows_power_modes;
+        match mode {
+            Some(mode) => modes.insert(perf_mode, mode),
+            None => modes.remove(&perf_mode),
+        };
+        self.persist_config();
+
+        match mode {
+            Some(mode) if is_current => power_mode::set(profile, mode),
+            _ => Ok(()),
+        }
     }
 
     fn set_custom_mode_config(

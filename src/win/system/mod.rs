@@ -6,6 +6,7 @@ pub mod elevation;
 pub mod file_picker;
 pub mod launch;
 pub mod power;
+pub mod power_mode;
 pub mod standby;
 pub mod startup;
 pub mod usbpcap;

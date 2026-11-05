@@ -1,6 +1,12 @@
 use crate::razer::config::{CycleState, FanSpeeds, PowerProfile, allowed_perf_modes};
 use crate::razer::enums::{PERF_MODES, PerfMode, RGB_EFFECTS, RGBEffect};
+use crate::win::system::power_mode::WindowsPowerMode;
 use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
+
+/// Which Windows power mode each performance mode sets. A mode with no entry
+/// leaves Windows alone, which is the default for every mode.
+pub type WindowsPowerModes = HashMap<PerfMode, WindowsPowerMode>;
 
 #[derive(Clone, Serialize, Deserialize, Debug)]
 #[serde(default)]
@@ -13,6 +19,8 @@ pub struct DeviceState {
     pub perf_mode: CycleState<PerfMode>,
     #[serde(default)]
     pub fan_speeds: FanSpeeds,
+    #[serde(default)]
+    pub windows_power_modes: WindowsPowerModes,
     pub screen_lvl: u8,
     pub screen_refresh: u32,
 }
@@ -25,6 +33,7 @@ impl Default for DeviceState {
             vc_lvl: 255,
             perf_mode: default_perf_mode(),
             fan_speeds: FanSpeeds::default(),
+            windows_power_modes: WindowsPowerModes::new(),
             screen_lvl: 100,
             screen_refresh: 0,
         }
@@ -43,6 +52,13 @@ impl DeviceState {
             perf_mode,
             ..Self::default()
         }
+    }
+
+    /// The Windows power mode the current performance mode asks for, or
+    /// `None` to leave Windows as it is.
+    pub fn windows_power_mode(&self) -> Option<WindowsPowerMode> {
+        let mut perf_mode = self.perf_mode.clone();
+        self.windows_power_modes.get(&perf_mode.value()).copied()
     }
 }
 

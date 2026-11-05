@@ -66,6 +66,9 @@ export interface CustomModeConfig {
   gpu_level: number;
 }
 
+/** The three choices in Windows Settings > Power > Power mode. */
+export type WindowsPowerMode = "BestPowerEfficiency" | "Balanced" | "BestPerformance";
+
 export interface DeviceProfileState {
   keyboard_brightness: number;
   rgb_effect: RGBEffect;
@@ -75,6 +78,12 @@ export interface DeviceProfileState {
   /** Modes this device reports as supported, independent of the profile. */
   perf_modes: PerfMode[];
   fan_speeds: FanSpeeds;
+  /**
+   * The Windows power mode each performance mode sets on this profile's side
+   * ("Plugged in" for AC, "On battery" for Battery). A missing mode leaves
+   * Windows alone.
+   */
+  windows_power_modes: Partial<Record<PerfMode, WindowsPowerMode>>;
   refresh_rate: number;
   supported_refresh_rates: number[];
 }

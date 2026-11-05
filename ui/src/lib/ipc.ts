@@ -21,6 +21,7 @@ import type {
   ThemeColor,
   UiState,
   UsbpcapInfo,
+  WindowsPowerMode,
 } from "./types";
 
 export const getState = () => invoke<UiState>("get_state");
@@ -33,6 +34,13 @@ export const setCustomModeConfig = (cpuLevel: number, gpuLevel: number) =>
 
 export const setFanSpeed = (profile: PowerProfile, speed: number) =>
   invoke<void>("set_fan_speed", { profile, speed });
+
+/** `null` means "No change": the performance mode stops touching Windows. */
+export const setWindowsPowerMode = (
+  profile: PowerProfile,
+  perfMode: PerfMode,
+  mode: WindowsPowerMode | null,
+) => invoke<void>("set_windows_power_mode", { profile, perfMode, mode });
 
 export const setRefreshRate = (profile: PowerProfile, hz: number) =>
   invoke<void>("set_refresh_rate", { profile, hz });

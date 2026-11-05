@@ -11,6 +11,7 @@ use crate::{
     },
     ui::{app::app, app_events::OsdEvent},
     utils::persist::PersistBuffer,
+    win::system::power_mode,
 };
 
 const AUTO_FAN_SPEED_MODE: u8 = 0;
@@ -113,6 +114,10 @@ impl<'a> PerformanceHandler<'a> {
         }
         let fan_speed = self.get_fan_speed();
         self.apply_fan_speed(fan_speed)?;
+        power_mode::apply(
+            AppConfig::active_profile(),
+            self.app_config.get().windows_power_mode(),
+        );
         self.persist_config();
         Ok(())
     }

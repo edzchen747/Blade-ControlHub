@@ -30,6 +30,7 @@ fn window_originated(cmd: &DeviceCmd) -> bool {
         DeviceCmd::SetPerfMode(..)
             | DeviceCmd::SetCustomModeConfig(..)
             | DeviceCmd::SetFanSpeed(..)
+            | DeviceCmd::SetWindowsPowerMode(..)
             | DeviceCmd::SetRefreshRate(..)
             | DeviceCmd::SetKeyboardBrightness(..)
             | DeviceCmd::SetRGBMode(..)
@@ -163,6 +164,9 @@ impl<'a> Executer<'a> {
             }
             DeviceCmd::SetFanSpeed(profile, speed, tx) => {
                 let _ = tx.send(self.set_fan_speed_for_profile(profile, speed));
+            }
+            DeviceCmd::SetWindowsPowerMode(profile, perf_mode, mode, tx) => {
+                let _ = tx.send(self.set_windows_power_mode(profile, perf_mode, mode));
             }
             DeviceCmd::AdjustScreenBrightness(change) => {
                 if self.brightness_worker.adjust_screen_brightness(change) {

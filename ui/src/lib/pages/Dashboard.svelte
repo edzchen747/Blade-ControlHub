@@ -1,5 +1,6 @@
 <script lang="ts">
   import ChipGrid from "../components/ChipGrid.svelte";
+  import PowerModeBadge from "../components/PowerModeBadge.svelte";
   import Section from "../components/Section.svelte";
   import Segmented from "../components/Segmented.svelte";
   import Slider from "../components/Slider.svelte";
@@ -8,7 +9,13 @@
   import { SLIDER_COMMIT_MS, debounce } from "../debounce";
   import * as ipc from "../ipc";
   import { store } from "../store.svelte";
-  import { FAN_AUTO, FAN_SPEED_FIELDS, type PerfMode, type RGBEffect } from "../types";
+  import {
+    FAN_AUTO,
+    FAN_SPEED_FIELDS,
+    type PerfMode,
+    type RGBEffect,
+    type WindowsPowerMode,
+  } from "../types";
   import {
     NOTHING_HIDDEN,
     dashboardItems,
@@ -116,6 +123,23 @@
     );
   }
 
+  // Each profile writes its own side of Windows' power mode, so the edited
+  // profile decides which setting the badges change.
+  const powerSource = $derived(store.editing === "Ac" ? "plugged in" : "on battery");
+
+  function setWindowsPowerMode(perfMode: PerfMode, mode: WindowsPowerMode | null) {
+    const target = store.editing;
+    store.run(
+      "windows-power-mode",
+      (next) => {
+        const modes = next[target === "Ac" ? "ac_profile" : "battery_profile"].windows_power_modes;
+        if (mode) modes[perfMode] = mode;
+        else delete modes[perfMode];
+      },
+      () => ipc.setWindowsPowerMode(target, perfMode, mode),
+    );
+  }
+
   function setFanSpeed(speed: number) {
     const target = store.editing;
     const mode = profile?.perf_mode;
@@ -193,10 +217,24 @@
       chips={perfChips}
       value={profile.perf_mode}
       ariaLabel="Performance mode"
+      minWidth={128}
       onselect={setPerfMode}
-    />
+    >
+      {#snippet extra(chip, selected)}
+        <PowerModeBadge
+          perfModeLabel={chip.label}
+          source={powerSource}
+          value={profile.windows_power_modes?.[chip.value] ?? null}
+          onAccent={selected}
+          onchange={(mode) => setWindowsPowerMode(chip.value, mode)}
+        />
+      {/snippet}
+    </ChipGrid>
     {#if store.errors["perf-mode"]}
       <span class="field-error">{store.errors["perf-mode"]}</span>
+    {/if}
+    {#if store.errors["windows-power-mode"]}
+      <span class="field-error">{store.errors["windows-power-mode"]}</span>
     {/if}
 
     {#if showCustomLevels}

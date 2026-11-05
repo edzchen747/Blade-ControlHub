@@ -20,6 +20,7 @@ use crate::razer::enums::{BatteryLimit, PerfMode, RGBEffect};
 use crate::win::input::binding::KeyBindings;
 use crate::win::system::app_index::{self, IndexedApp};
 use crate::win::system::file_picker;
+use crate::win::system::power_mode::WindowsPowerMode;
 use crate::win::system::usbpcap::capture::CapturedCommand;
 use crate::win::system::usbpcap::{USBPCAP_DOWNLOAD_URL, UsbpcapStatus, usbpcap_driver_label};
 
@@ -36,6 +37,7 @@ pub fn handler() -> impl Fn(Invoke<tauri::Wry>) -> bool + Send + Sync + 'static 
         set_perf_mode,
         set_custom_mode_config,
         set_fan_speed,
+        set_windows_power_mode,
         set_refresh_rate,
         set_keyboard_brightness,
         set_rgb_effect,
@@ -95,6 +97,17 @@ async fn set_custom_mode_config(cpu_level: u8, gpu_level: u8) -> CommandResult<(
 #[tauri::command]
 async fn set_fan_speed(profile: PowerProfile, speed: u8) -> CommandResult<()> {
     changed(on_device(move |device| device.set_fan_speed(profile, speed)).await)
+}
+
+#[tauri::command]
+async fn set_windows_power_mode(
+    profile: PowerProfile,
+    perf_mode: PerfMode,
+    mode: Option<WindowsPowerMode>,
+) -> CommandResult<()> {
+    changed(
+        on_device(move |device| device.set_windows_power_mode(profile, perf_mode, mode)).await,
+    )
 }
 
 // ── Display ──────────────────────────────────────────────────────────────────
