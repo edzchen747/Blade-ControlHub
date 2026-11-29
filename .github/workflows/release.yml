@@ -1,0 +1,118 @@
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (e.g. v1.0.0)"
+        required: true
+        type: string
+      release_name:
+        description: "Release title (defaults to tag)"
+        required: false
+        type: string
+        default: ""
+      notes:
+        description: "Release notes / description (optional)"
+        required: false
+        type: string
+        default: ""
+      draft:
+        description: "Create as a draft release"
+        required: false
+        type: boolean
+        default: false
+      prerelease:
+        description: "Mark as a pre-release"
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: ui/package-lock.json
+
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo artifacts
+        uses: Swatinem/rust-cache@v2
+
+      - name: Install UI dependencies
+        run: npm --prefix ui ci
+
+      - name: Build release executable
+        run: cargo build --release --locked
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: blade-controlhub-windows-x64
+          path: target/release/blade-controlhub.exe
+          if-no-files-found: error
+
+      - name: Publish GitHub Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ inputs.tag }}
+          RELEASE_NAME: ${{ inputs.release_name }}
+          RELEASE_NOTES: ${{ inputs.notes }}
+          IS_DRAFT: ${{ inputs.draft }}
+          IS_PRERELEASE: ${{ inputs.prerelease }}
+          TARGET_SHA: ${{ github.sha }}
+        run: |
+          $asset = "target/release/blade-controlhub.exe"
+          if (-not (Test-Path $asset)) {
+            throw "Expected release binary not found at $asset"
+          }
+
+          $title = if ([string]::IsNullOrWhiteSpace($env:RELEASE_NAME)) {
+            $env:RELEASE_TAG
+          } else {
+            $env:RELEASE_NAME
+          }
+
+          $commitInfo = "Built from commit: $($env:TARGET_SHA)"
+          $body = if ([string]::IsNullOrWhiteSpace($env:RELEASE_NOTES)) {
+            $commitInfo
+          } else {
+            "$($env:RELEASE_NOTES.Trim())`n`n---`n$commitInfo"
+          }
+
+          gh release view $env:RELEASE_TAG *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $env:RELEASE_TAG $asset --clobber
+          } else {
+            $ghArgs = @(
+              "release", "create", $env:RELEASE_TAG, $asset,
+              "--title", $title,
+              "--target", $env:TARGET_SHA,
+              "--notes", $body,
+              "--generate-notes"
+            )
+            if ($env:IS_DRAFT -eq "true") {
+              $ghArgs += "--draft"
+            }
+            if ($env:IS_PRERELEASE -eq "true") {
+              $ghArgs += "--prerelease"
+            }
+            & gh @ghArgs
+          }
+
+          if ($LASTEXITCODE -ne 0) {
+            exit $LASTEXITCODE
+          }
