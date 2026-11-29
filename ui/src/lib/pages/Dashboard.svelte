@@ -1,5 +1,6 @@
 <script lang="ts">
   import ChipGrid from "../components/ChipGrid.svelte";
+  import PlayButton from "../components/PlayButton.svelte";
   import PowerModeBadge from "../components/PowerModeBadge.svelte";
   import Section from "../components/Section.svelte";
   import Segmented from "../components/Segmented.svelte";
@@ -77,6 +78,7 @@
     ),
   );
   const visibleItems = $derived(items.filter((item) => !item.hidden));
+  const hiddenCount = $derived(items.length - visibleItems.length);
   const shownItems = $derived(editingControls ? items : visibleItems);
 
   // A control's side belongs to the profile being edited, like every other
@@ -96,9 +98,9 @@
     );
   }
 
-  function replayCapture(name: string) {
+  async function replayCapture(name: string) {
     const commands = ui?.command_lab_commands[name];
-    if (commands) void ipc.playCommandLabCommands($state.snapshot(commands));
+    if (commands) await ipc.playCommandLabCommands($state.snapshot(commands));
   }
 
   function setItemShown(item: DashboardItem, shown: boolean) {
@@ -356,7 +358,12 @@
        would advertise a Command Lab feature to someone who has never opened
        the page. -->
   {#if items.length > 0}
-    <Section title="Custom Controls" hint="Your Command Lab captures and controls.">
+    <Section
+      title="Custom Controls"
+      hint={editingControls
+        ? "Select which captures and controls are hidden."
+        : "Your Command Lab captures and controls."}
+    >
       {#snippet trailing()}
         <button type="button" class="ghost" onclick={() => (editingControls = !editingControls)}>
           {editingControls ? "Done" : "Edit"}
@@ -364,7 +371,7 @@
       {/snippet}
 
       {#if !editingControls && visibleItems.length === 0}
-        <p class="hint">Everything is hidden. Use Edit to choose what to show.</p>
+        <p class="hint">{hiddenCount} hidden {hiddenCount === 1 ? "capture" : "captures"}</p>
       {/if}
 
       <!-- Editing adds a checkbox and says where the line came from. It changes
@@ -400,7 +407,10 @@
                      the only thing telling them apart. -->
                 {#if editingControls}<span class="source">{itemSource(item)}</span>{/if}
               </span>
-              <button type="button" onclick={() => replayCapture(item.name)}>Replay</button>
+              <PlayButton
+                ariaLabel={`Play ${item.name}`}
+                onplay={() => replayCapture(item.name)}
+              />
             </div>
           {/if}
         </div>

@@ -2,6 +2,8 @@
   import { onMount } from "svelte";
   import { openUrl } from "@tauri-apps/plugin-opener";
 
+  import CommandPreview from "../components/CommandPreview.svelte";
+  import PlayButton from "../components/PlayButton.svelte";
   import Section from "../components/Section.svelte";
   import Toggle from "../components/Toggle.svelte";
   import { keyMap } from "../keymap.svelte";
@@ -396,22 +398,6 @@
     );
   }
 
-  const hex = (value: number, width: number) =>
-    value.toString(16).toUpperCase().padStart(width, "0");
-
-  const formatCommand = (command: CapturedCommand) =>
-    `0x${hex(command.command, 4)}  ${command.args.map((arg) => hex(arg, 2)).join(" ")}`;
-
-  function preview(commands: CapturedCommand[]): string {
-    const first = commands[0];
-    if (!first) return "";
-    const bytes = [hex(first.command >> 8, 2), hex(first.command & 0xff, 2)]
-      .concat(first.args.slice(0, 3).map((arg) => hex(arg, 2)))
-      .join(" ");
-    const more = commands.length > 1 ? ` +${commands.length - 1}` : "";
-    return `${bytes}…${more}`;
-  }
-
   function statusText(row: Row): string | null {
     switch (row.status) {
       case "Recording":
@@ -471,9 +457,7 @@
           />
 
           {#if row.commands.length > 0 && row.status !== "TooManyCommands"}
-            <code class="code" title={row.commands.map(formatCommand).join("\n")}>
-              {preview(row.commands)}
-            </code>
+            <CommandPreview commands={row.commands} />
           {:else}
             <span class="muted empty">{statusText(row) ?? "Not recorded"}</span>
           {/if}
@@ -486,15 +470,11 @@
                 Record
               </button>
             {/if}
-            <button
-              type="button"
-              class="icon"
-              aria-label="Replay capture"
+            <PlayButton
+              ariaLabel="Play capture"
               disabled={row.commands.length === 0 || recordingId !== null}
-              onclick={() => ipc.playCommandLabCommands($state.snapshot(row.commands))}
-            >
-              ▶
-            </button>
+              onplay={() => ipc.playCommandLabCommands($state.snapshot(row.commands))}
+            />
             <button
               type="button"
               class="icon danger"
